@@ -121,6 +121,10 @@ decode_bytes("013")         # b"\0A"
 
 The Base62 alphabet is case-sensitive. Invalid characters such as `!`, whitespace, or characters outside the alphabet raise a `ValueError`. Negative integers are rejected, and empty decoded strings are invalid in integer mode.
 
+## Learning project
+
+The [Slovak VS Code and Codex lesson](docs/Base62-VSCode-Codex-SK.html) outlines a URL shortener built on the codec. Download the HTML and open it locally to use the checklist. The HTTP endpoints in the lesson are planned exercises.
+
 ## License
 
 See [LICENSE](LICENSE) for license information.
