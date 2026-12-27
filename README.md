@@ -11,7 +11,25 @@ uv sync --locked
 uv run --locked python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the app](http://127.0.0.1:8000/), [analytics](http://127.0.0.1:8000/analytics) or [interactive API docs](http://127.0.0.1:8000/docs). Stop a foreground server with Ctrl+C. Keep the service on loopback. The management endpoints are intended for local use.
+Open [the app](http://127.0.0.1:8000/), [analytics](http://127.0.0.1:8000/analytics) or [interactive API docs](#interactive-api-documentation). Stop a foreground server with Ctrl+C. Keep the service on loopback. The management endpoints are intended for local use.
+
+## Interactive API Documentation
+
+Start the local server using the commands above, then open one of these links on the same computer.
+
+| Interface | What you can do |
+| --- | --- |
+| [Swagger UI](http://127.0.0.1:8000/docs) | Send requests and inspect status codes and response bodies. |
+| [ReDoc](http://127.0.0.1:8000/redoc) | Browse the API reference, parameters and response models. |
+| [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) | Import the machine-readable API definition into a compatible client. |
+
+### Try a read-only request
+
+1. In Swagger UI, expand **GET /analytics/links**.
+2. Select **Try it out**, then **Execute**.
+3. Look for HTTP **200** and a JSON list of links. An empty database returns `[]`.
+
+Swagger UI uses the running application's database. Keep the response private if it contains personal URLs. To inspect one destination without counting a click, use `GET /lookup/{code}`. A request to `GET /{code}` records a click and redirects. POST, PATCH and DELETE can change stored data.
 
 ## API
 
