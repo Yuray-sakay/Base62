@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analytics · URL shortener</title>
+  <link rel="stylesheet" href="/analytics/assets/style.css">
+  <script src="/analytics/assets/theme.js"></script>
+  <script src="/analytics/assets/analytics.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1><span aria-hidden="true">//</span> url shortener</h1>
+    <button id="theme-toggle" type="button" aria-label="Switch to bright mode">Bright mode</button>
+  </header>
+  <nav aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/analytics" aria-current="page">Analytics</a>
+  </nav>
+  <main>
+    <div class="section-heading">
+      <h2>Analytics &amp; links</h2>
+      <button id="refresh" type="button" class="secondary">Refresh</button>
+    </div>
+    <p class="muted">All links, ranked by clicks. Lookups aren't counted.</p>
+    <p id="status" class="result" role="status" aria-live="polite"></p>
+    <p id="empty" class="panel" hidden>No links yet. <a href="/">Shorten your first URL.</a></p>
+    <ol id="links" class="link-list" aria-label="Links ranked by clicks"></ol>
+  </main>
+  <template id="edit-template">
+    <form class="edit-form">
+      <label>Destination URL</label>
+      <input name="url" type="url" required>
+      <label>Short code</label>
+      <input name="code" type="text" required maxlength="64" pattern="[0-9A-Za-z_\-]{1,64}" title="Use 1–64 letters, numbers, hyphens, or underscores" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button type="submit">Save</button>
+        <button type="button" class="secondary" data-cancel>Cancel</button>
+      </div>
+    </form>
+  </template>
+  <footer>sqlite3 · base62 · fastapi</footer>
+</body>
+</html>

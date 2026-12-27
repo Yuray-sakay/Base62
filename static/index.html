@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URL shortener</title>
+  <link rel="stylesheet" href="/analytics/assets/style.css">
+  <script src="/analytics/assets/theme.js"></script>
+</head>
+<body>
+  <header>
+    <h1><span aria-hidden="true">//</span> url shortener</h1>
+    <button id="theme-toggle" type="button" aria-label="Switch to bright mode">Bright mode</button>
+  </header>
+  <nav aria-label="Main navigation">
+    <a href="/" aria-current="page">Home</a>
+    <a href="/analytics">Analytics</a>
+  </nav>
+  <section class="panel">
+    <form id="shorten-form">
+      <label for="url">Shorten a URL</label>
+      <div class="form-row">
+        <input id="url" type="url" placeholder="https://example.com" required>
+        <button type="submit">Shorten</button>
+      </div>
+      <div class="slug-field">
+        <label for="custom-slug">Custom short code (optional)</label>
+        <input id="custom-slug" type="text" placeholder="e.g. my-link" maxlength="64" pattern="[0-9A-Za-z_\-]{1,64}" title="Use 1–64 letters, numbers, hyphens, or underscores" autocapitalize="off" autocomplete="off" spellcheck="false">
+      </div>
+    </form>
+    <div id="result" class="result" role="status" aria-live="polite"></div>
+  </section>
+  <hr>
+  <section class="panel">
+    <form id="lookup-form">
+      <label for="code">Look up a short URL</label>
+      <div class="form-row">
+        <input id="code" type="text" placeholder="Short code, e.g. 1 or my-link" pattern="[0-9a-zA-Z_\-]+" title="Enter the short code (letters, numbers, hyphens, or underscores)" required autocapitalize="off" autocomplete="off" spellcheck="false">
+        <button type="submit">Look up</button>
+      </div>
+    </form>
+    <div id="lookup-result" class="result" role="status" aria-live="polite"></div>
+  </section>
+  <footer>sqlite3 · base62 · fastapi</footer>
+  <script>
+    function showUrl(container, url, kind) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'secondary';
+      copy.textContent = 'Copy';
+      const copyLabel = 'Copy ' + kind + ' URL';
+      copy.setAttribute('aria-label', copyLabel);
+      copy.addEventListener('click', async () => {
+        copy.disabled = true;
+        try {
+          await navigator.clipboard.writeText(link.href);
+          copy.textContent = 'Copied!';
+          copy.setAttribute('aria-label', 'Copied to clipboard');
+        } catch {
+          copy.textContent = 'Copy failed';
+          copy.setAttribute('aria-label', 'Copy failed. Select the link and copy it manually.');
+        }
+        setTimeout(() => {
+          copy.textContent = 'Copy';
+          copy.setAttribute('aria-label', copyLabel);
+          copy.disabled = false;
+        }, 1500);
+      });
+      const row = document.createElement('div');
+      row.className = 'shortened-link';
+      row.append(link, copy);
+      container.replaceChildren(row);
+    }
+
+    const form = document.getElementById('shorten-form');
+    const result = document.getElementById('result');
+    const button = form.querySelector('button');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      result.textContent = '';
+      try {
+        const payload = { url: document.getElementById('url').value };
+        const customSlug = document.getElementById('custom-slug').value;
+        if (customSlug !== '') payload.custom_slug = customSlug;
+        const response = await fetch('/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          if (response.status === 409) throw new Error('This short code is already taken. Please choose another.');
+          if (response.status === 422) {
+            const error = await response.json();
+            const slugError = Array.isArray(error.detail) && error.detail.find(item => item.loc.includes('custom_slug'));
+            throw new Error(slugError ? 'Use 1–64 letters, numbers, hyphens, or underscores; this code may be reserved.' : 'Please enter a valid HTTP or HTTPS URL.');
+          }
+          throw new Error('Unable to shorten URL. Please try again.');
+        }
+        const { code } = await response.json();
+        showUrl(result, new URL('/' + code, location.origin).href, 'shortened');
+      } catch (error) {
+        result.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    const lookupForm = document.getElementById('lookup-form');
+    const lookupResult = document.getElementById('lookup-result');
+    const lookupButton = lookupForm.querySelector('button');
+    lookupForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      lookupButton.disabled = true;
+      lookupResult.textContent = '';
+      try {
+        const code = document.getElementById('code').value.trim();
+        const response = await fetch('/lookup/' + encodeURIComponent(code));
+        if (!response.ok) throw new Error(response.status === 404 ? 'Short URL not found.' : 'Unable to look up URL. Please try again.');
+        const { url } = await response.json();
+        showUrl(lookupResult, url, 'original');
+      } catch (error) {
+        lookupResult.textContent = error.message;
+      } finally {
+        lookupButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
